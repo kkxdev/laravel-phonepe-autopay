@@ -18,7 +18,9 @@ use Kkxdev\PhonePe\Contracts\SubscriptionApiInterface;
 use Kkxdev\PhonePe\Contracts\WebhookVerifierInterface;
 use Kkxdev\PhonePe\DTO\Auth\AuthTokenRequest;
 use Kkxdev\PhonePe\Http\Adapters\LaravelHttpClientAdapter;
+use Kkxdev\PhonePe\CheckoutFlow;
 use Kkxdev\PhonePe\PhonePeManager;
+use Kkxdev\PhonePe\Support\CheckoutMode;
 use Kkxdev\PhonePe\Resilience\CircuitBreaker\SimpleCircuitBreaker;
 use Kkxdev\PhonePe\Resilience\Retry\ExponentialBackoffRetry;
 use Kkxdev\PhonePe\Support\EndpointBuilder;
@@ -189,13 +191,37 @@ class PhonePeServiceProvider extends ServiceProvider implements DeferrableProvid
             );
         });
 
+        // Checkout flows (standard = default bindings above; custom = same classes, custom endpoints)
+        $this->app->singleton('phonepe.flow.standard', function ($app) {
+            return new CheckoutFlow(
+                CheckoutMode::STANDARD,
+                $app->make(AuthApiInterface::class),
+                $app->make(SubscriptionApiInterface::class),
+                $app->make(RedemptionApiInterface::class),
+                $app->make(RefundApiInterface::class)
+            );
+        });
+
+        $this->app->singleton('phonepe.flow.custom', function ($app) {
+            $endpoints = $app->make(EndpointBuilder::class)->withMode(CheckoutMode::CUSTOM);
+            $http = $app->make(HttpClientInterface::class);
+            $auth = $app->make(AuthApi::class);
+            $logger = $app->make(LoggerInterface::class);
+
+            return new CheckoutFlow(
+                CheckoutMode::CUSTOM,
+                $app->make(AuthApiInterface::class),
+                new SubscriptionApi($http, $endpoints, $auth, $logger),
+                new RedemptionApi($http, $endpoints, $auth, $logger),
+                new RefundApi($http, $endpoints, $auth, $logger)
+            );
+        });
+
         // PhonePe Manager
         $this->app->singleton(PhonePeManager::class, function ($app) {
             return new PhonePeManager(
-                authApi: $app->make(AuthApiInterface::class),
-                subscriptionApi: $app->make(SubscriptionApiInterface::class),
-                redemptionApi: $app->make(RedemptionApiInterface::class),
-                refundApi: $app->make(RefundApiInterface::class),
+                standardFlow: $app->make('phonepe.flow.standard'),
+                customFlow: $app->make('phonepe.flow.custom'),
                 webhookVerifier: $app->make(WebhookVerifierInterface::class),
                 environmentResolver: $app->make(EnvironmentResolver::class),
                 version: config('phonepe.api_version', 'v1')
@@ -240,6 +266,8 @@ class PhonePeServiceProvider extends ServiceProvider implements DeferrableProvid
             RedemptionApiInterface::class,
             RefundApiInterface::class,
             WebhookVerifierInterface::class,
+            'phonepe.flow.standard',
+            'phonepe.flow.custom',
             PhonePeManager::class,
             'phonepe',
         ];

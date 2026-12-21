@@ -14,7 +14,11 @@ namespace Kkxdev\PhonePe\DTO\Webhook;
  */
 final class WebhookEventType
 {
-    // Setup events — fired when a subscription's initial payment completes or fails
+    // Setup events (Standard Checkout) — hosted checkout order outcome
+    public const CHECKOUT_ORDER_COMPLETED = 'checkout.order.completed';
+    public const CHECKOUT_ORDER_FAILED    = 'checkout.order.failed';
+
+    // Setup events (Custom Checkout) — fired when a subscription's initial payment completes or fails
     public const SUBSCRIPTION_SETUP_ORDER_COMPLETED = 'subscription.setup.order.completed';
     public const SUBSCRIPTION_SETUP_ORDER_FAILED    = 'subscription.setup.order.failed';
 

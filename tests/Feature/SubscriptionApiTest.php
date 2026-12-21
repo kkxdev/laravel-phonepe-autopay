@@ -114,7 +114,7 @@ class SubscriptionApiTest extends TestCase
 
         // Mock subscription status
         $mock->shouldReceive('send')
-            ->with('GET', Mockery::pattern('/\/subscriptions\/v2\/SUB_123\/status/'), Mockery::type('array'))
+            ->with('GET', Mockery::pattern('/\/checkout\/v2\/subscriptions\/SUB_123\/status$/'), Mockery::type('array'))
             ->andReturn([
                 'merchantSubscriptionId' => 'SUB_123',
                 'subscriptionId' => 'PG_SUB_123',
@@ -127,7 +127,7 @@ class SubscriptionApiTest extends TestCase
 
         // Mock subscription cancel
         $mock->shouldReceive('send')
-            ->with('POST', Mockery::pattern('/\/subscriptions\/v2\/SUB_123\/cancel$/'), Mockery::type('array'))
+            ->with('POST', Mockery::pattern('/\/checkout\/v2\/subscriptions\/SUB_123\/cancel$/'), Mockery::type('array'))
             ->andReturn([]);
 
         $this->app->instance(HttpClientInterface::class, $mock);

@@ -2,6 +2,20 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- Separate access points for each PhonePe checkout flow: `PhonePe::standard()` (hosted checkout, `/checkout/v2/*`) and `PhonePe::custom()` (UPI intent, `/subscriptions/v2/*`), each exposing `auth()`, `subscription()`, `redemption()`, `refund()`
+- `CustomSubscriptionSetupRequest` (POST `/subscriptions/v2/setup`, UPI_INTENT + deviceContext)
+- `redemption()->getNotificationStatus()`
+- Standard checkout webhook events `checkout.order.completed` / `checkout.order.failed`
+- `BIMONTHLY` and `ON_DEMAND` frequencies for standard setup
+
+### Changed
+- Top-level `PhonePe::subscription()/redemption()/refund()/auth()` are deprecated aliases of the standard flow. **Behaviour change:** subscription status, cancel, notify, redeem and redemption order status previously hit `/subscriptions/v2/*` (custom paths) even though setup used standard checkout; they now use the matching standard `/checkout/v2/*` paths. Use `PhonePe::custom()` to keep the old paths.
+- `SubscriptionApiInterface::setup()` accepts `SubscriptionSetupRequestInterface`; a request built for one flow is rejected by the other.
+- `PhonePeManager` constructor now takes the two `CheckoutFlow` objects.
+
 ## [1.1.1] - 2026-10-25
 
 ### Changed

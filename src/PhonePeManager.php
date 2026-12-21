@@ -25,53 +25,75 @@ use InvalidArgumentException;
 final class PhonePeManager
 {
     public function __construct(
-        private AuthApiInterface $authApi,
-        private SubscriptionApiInterface $subscriptionApi,
-        private RedemptionApiInterface $redemptionApi,
-        private RefundApiInterface $refundApi,
+        private CheckoutFlow $standardFlow,
+        private CheckoutFlow $customFlow,
         private WebhookVerifierInterface $webhookVerifier,
         private EnvironmentResolver $environmentResolver,
         private string $version = 'v1'
     ) {}
 
     /**
+     * Standard Checkout flow (PhonePe-hosted checkout, /checkout/v2 endpoints)
+     */
+    public function standard(): CheckoutFlow
+    {
+        return $this->standardFlow;
+    }
+
+    /**
+     * Custom Checkout flow (merchant-built UPI intent, /subscriptions/v2 endpoints)
+     */
+    public function custom(): CheckoutFlow
+    {
+        return $this->customFlow;
+    }
+
+    /**
      * Get Authentication API
+     *
+     * @deprecated Use standard()->auth() or custom()->auth(). Auth is identical in both flows.
      *
      * @return AuthApiInterface
      */
     public function auth(): AuthApiInterface
     {
-        return $this->authApi;
+        return $this->standardFlow->auth();
     }
 
     /**
      * Get Subscription API
      *
+     * @deprecated Use standard()->subscription() or custom()->subscription(). Aliases the standard flow.
+     *
      * @return SubscriptionApiInterface
      */
     public function subscription(): SubscriptionApiInterface
     {
-        return $this->subscriptionApi;
+        return $this->standardFlow->subscription();
     }
 
     /**
      * Get Redemption API
      *
+     * @deprecated Use standard()->redemption() or custom()->redemption(). Aliases the standard flow.
+     *
      * @return RedemptionApiInterface
      */
     public function redemption(): RedemptionApiInterface
     {
-        return $this->redemptionApi;
+        return $this->standardFlow->redemption();
     }
 
     /**
      * Get Refund API
      *
+     * @deprecated Use standard()->refund() or custom()->refund(). Aliases the standard flow.
+     *
      * @return RefundApiInterface
      */
     public function refund(): RefundApiInterface
     {
-        return $this->refundApi;
+        return $this->standardFlow->refund();
     }
 
     /**

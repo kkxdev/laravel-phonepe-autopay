@@ -277,6 +277,26 @@ if ($status->isCompleted()) {
 }
 ```
 
+## 🔀 Standard vs Custom Checkout
+
+PhonePe AutoPay has two integrations. Pick one explicitly:
+
+```php
+use Kkxdev\PhonePe\Facades\PhonePe;
+
+// Standard Checkout: PhonePe-hosted page, returns redirectUrl (/checkout/v2/*)
+PhonePe::standard()->subscription()->setup($standardRequest);   // SubscriptionSetupRequest
+
+// Custom Checkout: your own UI, UPI intent, returns intentUrl (/subscriptions/v2/*)
+PhonePe::custom()->subscription()->setup(CustomSubscriptionSetupRequest::fromArray([
+    'merchantOrderId' => 'ORD_1', 'amount' => 100, 'merchantSubscriptionId' => 'SUB_1',
+    'authWorkflowType' => 'TRANSACTION', 'amountType' => 'FIXED', 'maxAmount' => 100,
+    'frequency' => 'ON_DEMAND', 'targetApp' => 'com.phonepe.app', 'deviceOS' => 'Android',
+]));
+```
+
+Both expose `auth()`, `subscription()`, `redemption()`, `refund()`. Auth and refund endpoints are identical; setup, order/subscription status, cancel, notify, redeem differ. Passing a standard request to the custom flow (or vice versa) throws `ValidationException`. `PhonePe::subscription()` etc. remain as deprecated aliases of `standard()`.
+
 ## 🔔 Webhook Handling
 
 PhonePe sends webhooks for subscription lifecycle events (pause, unpause, revoke).

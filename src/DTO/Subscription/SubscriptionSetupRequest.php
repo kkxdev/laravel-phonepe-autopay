@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Kkxdev\PhonePe\DTO\Subscription;
 
+use Kkxdev\PhonePe\Contracts\SubscriptionSetupRequestInterface;
 use Kkxdev\PhonePe\Exceptions\ValidationException;
 
 /**
- * Subscription Setup Request DTO
+ * Subscription Setup Request DTO (Standard Checkout)
+ *
+ * POST /checkout/v2/pay
  */
-final class SubscriptionSetupRequest
+final class SubscriptionSetupRequest implements SubscriptionSetupRequestInterface
 {
     public function __construct(
         public string $merchantOrderId,
@@ -48,6 +51,21 @@ final class SubscriptionSetupRequest
             metaInfo: $data['metaInfo'] ?? null,
             type: $data['type'] ?? null
         );
+    }
+
+    public function getMerchantOrderId(): string
+    {
+        return $this->merchantOrderId;
+    }
+
+    public function getMerchantSubscriptionId(): string
+    {
+        return $this->merchantSubscriptionId;
+    }
+
+    public function getCheckoutMode(): string
+    {
+        return 'standard';
     }
 
     public function toArray(): array
@@ -106,7 +124,7 @@ final class SubscriptionSetupRequest
             $errors['maxAmount'] = ['Max amount cannot exceed 1,500,000 paisa (15,00,000 rupees)'];
         }
 
-        $validFrequencies = ['DAILY', 'WEEKLY', 'FORTNIGHTLY', 'MONTHLY', 'QUARTERLY', 'HALFYEARLY', 'YEARLY'];
+        $validFrequencies = ['DAILY', 'WEEKLY', 'FORTNIGHTLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'HALFYEARLY', 'YEARLY', 'ON_DEMAND'];
         if (!in_array($this->frequency, $validFrequencies, true)) {
             $errors['frequency'] = ['Frequency must be one of: ' . implode(', ', $validFrequencies)];
         }

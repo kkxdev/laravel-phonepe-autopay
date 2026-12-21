@@ -48,4 +48,13 @@ interface RedemptionApiInterface
      * @throws \KKxdev\PhonePe\Exceptions\ApiException On API errors
      */
     public function getStatus(string $merchantOrderId, bool $includeDetails = true): RedemptionStatusResponse;
+
+    /**
+     * Check notification status for a previously notified redemption
+     *
+     * @param string $merchantOrderId The merchantOrderId sent to notify()
+     * @return array<string, mixed> Response with state (NOTIFICATION_IN_PROGRESS | NOTIFIED) and paymentFlow
+     * @throws \KKxdev\PhonePe\Exceptions\ApiException On API errors
+     */
+    public function getNotificationStatus(string $merchantOrderId): array;
 }

@@ -6,8 +6,9 @@ namespace Kkxdev\PhonePe\Api\V1;
 
 use Kkxdev\PhonePe\Contracts\HttpClientInterface;
 use Kkxdev\PhonePe\Contracts\SubscriptionApiInterface;
+use Kkxdev\PhonePe\Contracts\SubscriptionSetupRequestInterface;
+use Kkxdev\PhonePe\Exceptions\ValidationException;
 use Kkxdev\PhonePe\DTO\Subscription\OrderStatusResponse;
-use Kkxdev\PhonePe\DTO\Subscription\SubscriptionSetupRequest;
 use Kkxdev\PhonePe\DTO\Subscription\SubscriptionStatusResponse;
 use Kkxdev\PhonePe\Support\EndpointBuilder;
 use Psr\Log\LoggerInterface;
@@ -30,13 +31,24 @@ final class SubscriptionApi implements SubscriptionApiInterface
     /**
      * {@inheritDoc}
      */
-    public function setup(SubscriptionSetupRequest $request): array
+    public function setup(SubscriptionSetupRequestInterface $request): array
     {
+        if ($request->getCheckoutMode() !== $this->endpointBuilder->getMode()) {
+            throw ValidationException::fromErrors([
+                'request' => [sprintf(
+                    'A %s checkout request cannot be used with the %s checkout flow',
+                    $request->getCheckoutMode(),
+                    $this->endpointBuilder->getMode()
+                )],
+            ]);
+        }
+
         $url = $this->endpointBuilder->buildUrl($this->endpointBuilder->subscriptionSetup());
 
         $this->logger->info('Setting up subscription', [
-            'merchant_order_id' => $request->merchantOrderId,
-            'merchant_subscription_id' => $request->merchantSubscriptionId,
+            'checkout_mode' => $this->endpointBuilder->getMode(),
+            'merchant_order_id' => $request->getMerchantOrderId(),
+            'merchant_subscription_id' => $request->getMerchantSubscriptionId(),
         ]);
 
         $response = $this->httpClient->send(

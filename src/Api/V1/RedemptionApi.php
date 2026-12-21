@@ -44,7 +44,7 @@ final class RedemptionApi implements RedemptionApiInterface
             'POST',
             $url,
             $this->getAuthHeaders(),
-            $request->toArray()
+            $request->toArray($this->endpointBuilder->getMode())
         );
 
         $this->logger->info('Redemption notified successfully', [
@@ -106,6 +106,20 @@ final class RedemptionApi implements RedemptionApiInterface
         );
 
         return RedemptionStatusResponse::fromResponse($response);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getNotificationStatus(string $merchantOrderId): array
+    {
+        $url = $this->endpointBuilder->buildUrl(
+            $this->endpointBuilder->notificationStatus($merchantOrderId)
+        );
+
+        $this->logger->info('Fetching notification status', ['merchant_order_id' => $merchantOrderId]);
+
+        return $this->httpClient->send('GET', $url, $this->getAuthHeaders());
     }
 
     /**

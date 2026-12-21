@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kkxdev\PhonePe\Contracts;
 
-use Kkxdev\PhonePe\DTO\Subscription\SubscriptionSetupRequest;
 use Kkxdev\PhonePe\DTO\Subscription\OrderStatusResponse;
 use Kkxdev\PhonePe\DTO\Subscription\SubscriptionStatusResponse;
 
@@ -18,12 +17,12 @@ interface SubscriptionApiInterface
     /**
      * Setup a new subscription with AutoPay
      *
-     * @param SubscriptionSetupRequest $request Subscription setup parameters
-     * @return array<string, mixed> Response with orderId, state, redirectUrl
+     * @param SubscriptionSetupRequestInterface $request Setup payload; must match the flow (SubscriptionSetupRequest for standard, CustomSubscriptionSetupRequest for custom)
+     * @return array<string, mixed> Standard: orderId, state, redirectUrl. Custom: orderId, state, intentUrl
      * @throws \KKxdev\PhonePe\Exceptions\ApiException On API errors
      * @throws \KKxdev\PhonePe\Exceptions\ValidationException On validation errors
      */
-    public function setup(SubscriptionSetupRequest $request): array;
+    public function setup(SubscriptionSetupRequestInterface $request): array;
 
     /**
      * Check subscription order status

@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kkxdev\PhonePe\Tests\Feature;
+
+use Kkxdev\PhonePe\CheckoutFlow;
+use Kkxdev\PhonePe\Contracts\HttpClientInterface;
+use Kkxdev\PhonePe\DTO\Redemption\RedemptionNotifyRequest;
+use Kkxdev\PhonePe\DTO\Subscription\CustomSubscriptionSetupRequest;
+use Kkxdev\PhonePe\DTO\Subscription\SubscriptionSetupRequest;
+use Kkxdev\PhonePe\Exceptions\ValidationException;
+use Kkxdev\PhonePe\Facades\PhonePe;
+use Kkxdev\PhonePe\Tests\TestCase;
+use Mockery;
+
+class CheckoutFlowTest extends TestCase
+{
+    /** @var array<int, array{string, string, array}> */
+    private array $calls = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $mock = Mockery::mock(HttpClientInterface::class);
+        $mock->shouldReceive('send')->andReturnUsing(function (string $method, string $url, array $headers = [], ?array $body = null, ?string $type = null) {
+            if (str_contains($url, 'oauth/token')) {
+                return ['access_token' => 't', 'token_type' => 'O-Bearer', 'expires_at' => time() + 3600];
+            }
+            $this->calls[] = [$method, $url, $body ?? []];
+
+            return [
+                'orderId' => 'OMO1', 'state' => 'PENDING', 'merchantOrderId' => 'ORD_1',
+                'merchantSubscriptionId' => 'SUB_1', 'subscriptionId' => 'OMS1',
+            ];
+        });
+        $this->app->instance(HttpClientInterface::class, $mock);
+    }
+
+    private function lastUrl(): string
+    {
+        return $this->calls[count($this->calls) - 1][1];
+    }
+
+    private function lastBody(): array
+    {
+        return $this->calls[count($this->calls) - 1][2];
+    }
+
+    private function customSetup(array $override = []): CustomSubscriptionSetupRequest
+    {
+        return CustomSubscriptionSetupRequest::fromArray($override + [
+            'merchantOrderId' => 'ORD_1', 'amount' => 100, 'merchantSubscriptionId' => 'SUB_1',
+            'authWorkflowType' => 'TRANSACTION', 'amountType' => 'FIXED', 'maxAmount' => 100,
+            'frequency' => 'ON_DEMAND', 'targetApp' => 'com.phonepe.app', 'deviceOS' => 'android',
+        ]);
+    }
+
+    public function test_flows_are_exposed(): void
+    {
+        $this->assertInstanceOf(CheckoutFlow::class, PhonePe::standard());
+        $this->assertSame('standard', PhonePe::standard()->mode());
+        $this->assertSame('custom', PhonePe::custom()->mode());
+        $this->assertNotSame(PhonePe::standard()->subscription(), PhonePe::custom()->subscription());
+        // Deprecated alias == standard
+        $this->assertSame(PhonePe::standard()->subscription(), PhonePe::subscription());
+    }
+
+    public function test_custom_setup_hits_subscriptions_endpoint_with_intent_payload(): void
+    {
+        PhonePe::custom()->subscription()->setup($this->customSetup());
+
+        $this->assertStringEndsWith('/pg-sandbox/subscriptions/v2/setup', $this->lastUrl());
+        $body = $this->lastBody();
+        $this->assertSame('SUBSCRIPTION_SETUP', $body['paymentFlow']['type']);
+        $this->assertSame('UPI_INTENT', $body['paymentFlow']['paymentMode']['type']);
+        $this->assertSame('Android', $body['deviceContext']['deviceOS']);
+    }
+
+    public function test_standard_setup_hits_checkout_pay(): void
+    {
+        PhonePe::standard()->subscription()->setup(SubscriptionSetupRequest::fromArray([
+            'merchantOrderId' => 'ORD_1', 'amount' => 100, 'merchantSubscriptionId' => 'SUB_1',
+            'subscriptionType' => 'RECURRING', 'authWorkflowType' => 'TRANSACTION', 'amountType' => 'FIXED',
+            'maxAmount' => 100, 'frequency' => 'MONTHLY', 'productType' => 'UPI_MANDATE',
+            'redirectUrl' => 'https://x.test/ok', 'cancelRedirectUrl' => 'https://x.test/no', 'message' => null,
+        ]));
+
+        $this->assertStringEndsWith('/pg-sandbox/checkout/v2/pay', $this->lastUrl());
+        $this->assertSame('SUBSCRIPTION_CHECKOUT_SETUP', $this->lastBody()['paymentFlow']['type']);
+    }
+
+    public function test_request_for_wrong_flow_is_rejected(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        PhonePe::standard()->subscription()->setup($this->customSetup());
+    }
+
+    public function test_custom_validation(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        $this->customSetup(['authWorkflowType' => 'PENNY_DROP', 'amount' => 100]);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('pathProvider')]
+    public function test_paths_per_flow(string $flow, string $call, string $method, string $suffix): void
+    {
+        $f = PhonePe::$flow();
+
+        match ($call) {
+            'status' => $f->subscription()->getStatus('SUB_1'),
+            'cancel' => $f->subscription()->cancel('SUB_1'),
+            'orderStatus' => $f->subscription()->getOrderStatus('ORD_1'),
+            'redemptionStatus' => $f->redemption()->getStatus('ORD_1'),
+            'notificationStatus' => $f->redemption()->getNotificationStatus('ORD_1'),
+            'notify' => $f->redemption()->notify(RedemptionNotifyRequest::fromArray([
+                'merchantOrderId' => 'ORD_1', 'amount' => 100, 'merchantSubscriptionId' => 'SUB_1',
+            ])),
+            'redeem' => $f->redemption()->execute(
+                \Kkxdev\PhonePe\DTO\Redemption\RedemptionExecuteRequest::fromArray(['merchantOrderId' => 'ORD_1'])
+            ),
+        };
+
+        [$m, $url] = $this->calls[count($this->calls) - 1];
+        $this->assertSame($method, $m);
+        $this->assertStringEndsWith('/pg-sandbox' . $suffix, $url);
+    }
+
+    public static function pathProvider(): array
+    {
+        return [
+            'std status' => ['standard', 'status', 'GET', '/checkout/v2/subscriptions/SUB_1/status'],
+            'cus status' => ['custom', 'status', 'GET', '/subscriptions/v2/SUB_1/status?details=true'],
+            'std cancel' => ['standard', 'cancel', 'POST', '/checkout/v2/subscriptions/SUB_1/cancel'],
+            'cus cancel' => ['custom', 'cancel', 'POST', '/subscriptions/v2/SUB_1/cancel'],
+            'std order' => ['standard', 'orderStatus', 'GET', '/checkout/v2/order/ORD_1/status?details=true'],
+            'cus order' => ['custom', 'orderStatus', 'GET', '/subscriptions/v2/order/ORD_1/status?details=true'],
+            'std redemption status' => ['standard', 'redemptionStatus', 'GET', '/checkout/v2/order/ORD_1/status?details=true'],
+            'cus redemption status' => ['custom', 'redemptionStatus', 'GET', '/subscriptions/v2/order/ORD_1/status?details=true'],
+            'std notif status' => ['standard', 'notificationStatus', 'GET', '/checkout/v2/order/ORD_1/status'],
+            'cus notif status' => ['custom', 'notificationStatus', 'GET', '/subscriptions/v2/order/ORD_1/status'],
+            'std notify' => ['standard', 'notify', 'POST', '/checkout/v2/subscriptions/notify'],
+            'cus notify' => ['custom', 'notify', 'POST', '/subscriptions/v2/notify'],
+            'std redeem' => ['standard', 'redeem', 'POST', '/checkout/v2/subscriptions/redeem'],
+            'cus redeem' => ['custom', 'redeem', 'POST', '/subscriptions/v2/redeem'],
+        ];
+    }
+
+    public function test_notify_payment_flow_type_differs_per_flow(): void
+    {
+        $req = RedemptionNotifyRequest::fromArray([
+            'merchantOrderId' => 'ORD_1', 'amount' => 100, 'merchantSubscriptionId' => 'SUB_1',
+        ]);
+
+        PhonePe::standard()->redemption()->notify($req);
+        $this->assertSame('SUBSCRIPTION_CHECKOUT_REDEMPTION', $this->lastBody()['paymentFlow']['type']);
+
+        PhonePe::custom()->redemption()->notify($req);
+        $this->assertSame('SUBSCRIPTION_REDEMPTION', $this->lastBody()['paymentFlow']['type']);
+    }
+}

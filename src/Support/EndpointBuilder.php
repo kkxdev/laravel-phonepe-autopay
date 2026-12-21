@@ -12,8 +12,42 @@ namespace Kkxdev\PhonePe\Support;
 final class EndpointBuilder
 {
     public function __construct(
-        private EnvironmentResolver $environment
-    ) {}
+        private EnvironmentResolver $environment,
+        private string $mode = CheckoutMode::STANDARD
+    ) {
+        CheckoutMode::assertValid($mode);
+    }
+
+    /**
+     * Get a copy of this builder targeting another checkout flow
+     */
+    public function withMode(string $mode): self
+    {
+        return new self($this->environment, $mode);
+    }
+
+    public function getMode(): string
+    {
+        return $this->mode;
+    }
+
+    private function isCustom(): bool
+    {
+        return $this->mode === CheckoutMode::CUSTOM;
+    }
+
+    /**
+     * Prefix for flow-specific endpoints.
+     *
+     * Standard: /{pg}/checkout/v2/subscriptions
+     * Custom:   /{pg}/subscriptions/v2
+     */
+    private function subscriptionsBase(): string
+    {
+        return $this->isCustom()
+            ? sprintf('/%s/subscriptions/v2', $this->environment->getPgPrefix())
+            : sprintf('/%s/checkout/v2/subscriptions', $this->environment->getPgPrefix());
+    }
 
     /**
      * Build OAuth token endpoint
@@ -35,10 +69,9 @@ final class EndpointBuilder
      */
     public function subscriptionSetup(): string
     {
-        return sprintf(
-            '/%s/checkout/v2/pay',
-            $this->environment->getPgPrefix()
-        );
+        return $this->isCustom()
+            ? sprintf('/%s/subscriptions/v2/setup', $this->environment->getPgPrefix())
+            : sprintf('/%s/checkout/v2/pay', $this->environment->getPgPrefix());
     }
 
     /**
@@ -50,13 +83,32 @@ final class EndpointBuilder
      */
     public function orderStatus(string $merchantOrderId, bool $includeDetails = true): string
     {
+        return $this->orderStatusPath($merchantOrderId, $includeDetails);
+    }
+
+    /**
+     * Order status path (shared by setup, notification and redemption order status).
+     *
+     * Standard: /checkout/v2/order/{id}/status
+     * Custom:   /subscriptions/v2/order/{id}/status
+     */
+    private function orderStatusPath(string $merchantOrderId, bool $includeDetails): string
+    {
         $endpoint = sprintf(
-            '/%s/checkout/v2/order/%s/status',
+            $this->isCustom() ? '/%s/subscriptions/v2/order/%s/status' : '/%s/checkout/v2/order/%s/status',
             $this->environment->getPgPrefix(),
-            $merchantOrderId
+            rawurlencode($merchantOrderId)
         );
 
         return $includeDetails ? "{$endpoint}?details=true" : $endpoint;
+    }
+
+    /**
+     * Build notification status endpoint (same resource as order status)
+     */
+    public function notificationStatus(string $merchantOrderId): string
+    {
+        return $this->orderStatusPath($merchantOrderId, false);
     }
 
     /**
@@ -67,11 +119,10 @@ final class EndpointBuilder
      */
     public function subscriptionStatus(string $merchantSubscriptionId): string
     {
-        return sprintf(
-            '/%s/subscriptions/v2/%s/status?details=true',
-            $this->environment->getPgPrefix(),
-            $merchantSubscriptionId
-        );
+        $endpoint = sprintf('%s/%s/status', $this->subscriptionsBase(), rawurlencode($merchantSubscriptionId));
+
+        // `details=true` is only documented for the custom flow
+        return $this->isCustom() ? "{$endpoint}?details=true" : $endpoint;
     }
 
     /**
@@ -82,11 +133,7 @@ final class EndpointBuilder
      */
     public function subscriptionCancel(string $merchantSubscriptionId): string
     {
-        return sprintf(
-            '/%s/subscriptions/v2/%s/cancel',
-            $this->environment->getPgPrefix(),
-            $merchantSubscriptionId
-        );
+        return sprintf('%s/%s/cancel', $this->subscriptionsBase(), rawurlencode($merchantSubscriptionId));
     }
 
     /**
@@ -96,10 +143,7 @@ final class EndpointBuilder
      */
     public function redemptionNotify(): string
     {
-        return sprintf(
-            '/%s/subscriptions/v2/notify',
-            $this->environment->getPgPrefix()
-        );
+        return $this->subscriptionsBase() . '/notify';
     }
 
     /**
@@ -109,10 +153,7 @@ final class EndpointBuilder
      */
     public function redemptionExecute(): string
     {
-        return sprintf(
-            '/%s/subscriptions/v2/redeem',
-            $this->environment->getPgPrefix()
-        );
+        return $this->subscriptionsBase() . '/redeem';
     }
 
     /**
@@ -124,13 +165,7 @@ final class EndpointBuilder
      */
     public function redemptionOrderStatus(string $merchantOrderId, bool $includeDetails = true): string
     {
-        $endpoint = sprintf(
-            '/%s/subscriptions/v2/order/%s/status',
-            $this->environment->getPgPrefix(),
-            $merchantOrderId
-        );
-
-        return $includeDetails ? "{$endpoint}?details=true" : $endpoint;
+        return $this->orderStatusPath($merchantOrderId, $includeDetails);
     }
 
     /**

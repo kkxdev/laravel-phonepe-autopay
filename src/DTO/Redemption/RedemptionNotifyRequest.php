@@ -17,6 +17,7 @@ final class RedemptionNotifyRequest
         public string $merchantSubscriptionId,
         public string $redemptionRetryStrategy = 'STANDARD',
         public ?bool $autoDebit = null,
+        public ?array $metaInfo = null,
     ) {
         $this->validate();
     }
@@ -29,22 +30,34 @@ final class RedemptionNotifyRequest
             merchantSubscriptionId: $data['merchantSubscriptionId'] ?? '',
             redemptionRetryStrategy: $data['redemptionRetryStrategy'] ?? 'STANDARD',
             autoDebit: $data['autoDebit'] ?? false,
+            metaInfo: $data['metaInfo'] ?? null,
         );
     }
 
-    public function toArray(): array
+    /**
+     * @param string $mode 'standard' (SUBSCRIPTION_CHECKOUT_REDEMPTION) or 'custom' (SUBSCRIPTION_REDEMPTION)
+     */
+    public function toArray(string $mode = 'standard'): array
     {
-        return [
+        $custom = $mode === 'custom';
+
+        $payload = [
             'merchantOrderId' => $this->merchantOrderId,
             'amount' => $this->amount,
             'paymentFlow' => [
-                'type' => 'SUBSCRIPTION_CHECKOUT_REDEMPTION',
+                'type' => $custom ? 'SUBSCRIPTION_REDEMPTION' : 'SUBSCRIPTION_CHECKOUT_REDEMPTION',
                 'merchantSubscriptionId' => $this->merchantSubscriptionId,
                 'redemptionRetryStrategy' => $this->redemptionRetryStrategy,
                 'autoDebit' => $this->autoDebit ?? false,
             ],
-
         ];
+
+        // metaInfo is only documented for the custom flow
+        if ($custom && $this->metaInfo !== null) {
+            $payload['metaInfo'] = $this->metaInfo;
+        }
+
+        return $payload;
     }
 
     private function validate(): void

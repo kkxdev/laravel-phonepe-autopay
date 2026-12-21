@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kkxdev\PhonePe\Facades;
 
+use Kkxdev\PhonePe\CheckoutFlow;
 use Kkxdev\PhonePe\Contracts\AuthApiInterface;
 use Kkxdev\PhonePe\Contracts\RedemptionApiInterface;
 use Kkxdev\PhonePe\Contracts\RefundApiInterface;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Facade;
 /**
  * PhonePe Facade
  *
+ * @method static CheckoutFlow standard()
+ * @method static CheckoutFlow custom()
  * @method static AuthApiInterface auth()
  * @method static SubscriptionApiInterface subscription()
  * @method static RedemptionApiInterface redemption()
