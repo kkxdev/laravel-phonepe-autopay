@@ -3,11 +3,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![PHP Version](https://img.shields.io/badge/PHP-8.0%2B-blue.svg)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/Laravel-8.x%20|%209.x%20|%2010.x%20|%2011.x%20|%2012.x%20|%2013.x-red.svg)](https://laravel.com)
-[![Latest Version](https://img.shields.io/badge/version-1.1.1-green.svg)](https://github.com/kkxdev/laravel-phonepe-autopay/releases)
+[![Latest Version](https://img.shields.io/badge/version-1.2.0-green.svg)](https://github.com/kkxdev/laravel-phonepe-autopay/releases)
 
 Production-grade PhonePe Payment Gateway SDK for Laravel with full **AutoPay (Recurring Payments)** support. Built with enterprise resilience patterns, comprehensive error handling, and complete test coverage.
 
-> **Version 1.1.1** - Adds Laravel 13 support
+> **Version 1.2.0** - Separate Standard and Custom Checkout access points (`PhonePe::standard()` / `PhonePe::custom()`). See [Standard vs Custom Checkout](#-standard-vs-custom-checkout) and the [CHANGELOG](CHANGELOG.md) for a URL change affecting the deprecated top-level methods.
 
 ## ✨ Features
 
@@ -51,11 +51,11 @@ Composer selects the matching Illuminate components automatically; no per-versio
 - **Laravel 13**: requires PHP 8.3+. Install and usage are identical:
 
 ```bash
-composer require kkxdev/laravel-phonepe-autopay:^1.1
+composer require kkxdev/laravel-phonepe-autopay:^1.2
 php artisan vendor:publish --tag=phonepe-config
 ```
 
-The API (`PhonePe::subscription()`, `PhonePe::redemption()`, etc.) is the same on all Laravel versions. Use `composer require kkxdev/laravel-phonepe-autopay:^1.0` on Laravel 8-12 if you prefer; `^1.1` works on all of them.
+The API (`PhonePe::standard()`, `PhonePe::custom()`) is the same on all Laravel versions. `^1.2` works on Laravel 8-13.
 
 Publish the configuration file:
 
@@ -98,6 +98,8 @@ PHONEPE_DEBUG=false
 
 ## 🚀 Usage
 
+> The examples below use the **Standard Checkout** flow via `PhonePe::standard()`. For the UPI-intent Custom Checkout flow, use `PhonePe::custom()` with the same methods (see [Standard vs Custom Checkout](#-standard-vs-custom-checkout)). The old `PhonePe::subscription()`-style calls are deprecated aliases of `standard()`.
+
 ### Setup Subscription
 
 ```php
@@ -124,7 +126,7 @@ $request = SubscriptionSetupRequest::fromArray([
 ]);
 
 try {
-    $response = PhonePe::subscription()->setup($request);
+    $response = PhonePe::standard()->subscription()->setup($request);
 
     // Redirect user to PhonePe authorization page
     return redirect($response['redirectUrl']);
@@ -144,7 +146,7 @@ try {
 ```php
 use Kkxdev\PhonePe\Facades\PhonePe;
 
-$status = PhonePe::subscription()->getStatus('SUB_123456');
+$status = PhonePe::standard()->subscription()->getStatus('SUB_123456');
 
 if ($status->isActive()) {
     // Subscription is active
@@ -164,7 +166,7 @@ if ($status->isActive()) {
 ```php
 use Kkxdev\PhonePe\Facades\PhonePe;
 
-$orderStatus = PhonePe::subscription()->getOrderStatus('ORDER_123456');
+$orderStatus = PhonePe::standard()->subscription()->getOrderStatus('ORDER_123456');
 
 if ($orderStatus->isCompleted()) {
     // Payment completed successfully
@@ -191,7 +193,7 @@ $request = RedemptionNotifyRequest::fromArray([
     'redemptionRetryStrategy' => 'STANDARD', // STANDARD or CUSTOM
 ]);
 
-$response = PhonePe::redemption()->notify($request);
+$response = PhonePe::standard()->redemption()->notify($request);
 
 // Store orderId for later execution
 $orderId = $response['orderId'];
@@ -211,7 +213,7 @@ $request = RedemptionExecuteRequest::fromArray([
     'idempotencyKey' => 'IDEMPOTENT_KEY_' . time(), // Optional but recommended
 ]);
 
-$response = PhonePe::redemption()->execute($request);
+$response = PhonePe::standard()->redemption()->execute($request);
 
 if ($response['state'] === 'COMPLETED') {
     $transactionId = $response['transactionId'];
@@ -226,7 +228,7 @@ if ($response['state'] === 'COMPLETED') {
 ```php
 use Kkxdev\PhonePe\Facades\PhonePe;
 
-$status = PhonePe::redemption()->getStatus('REDEMPTION_123456');
+$status = PhonePe::standard()->redemption()->getStatus('REDEMPTION_123456');
 
 if ($status->isCompleted()) {
     echo "Transaction ID: {$status->transactionId}\n";
@@ -240,7 +242,7 @@ if ($status->isCompleted()) {
 ```php
 use Kkxdev\PhonePe\Facades\PhonePe;
 
-PhonePe::subscription()->cancel('SUB_123456');
+PhonePe::standard()->subscription()->cancel('SUB_123456');
 // Returns void on success (204 No Content)
 ```
 
@@ -256,7 +258,7 @@ $request = RefundRequest::fromArray([
     'amount' => 50000, // Amount to refund in paisa
 ]);
 
-$response = PhonePe::refund()->create($request);
+$response = PhonePe::standard()->refund()->create($request);
 
 $refundId = $response['refundId'];
 $state = $response['state']; // PENDING, CONFIRMED, COMPLETED, FAILED
@@ -267,7 +269,7 @@ $state = $response['state']; // PENDING, CONFIRMED, COMPLETED, FAILED
 ```php
 use Kkxdev\PhonePe\Facades\PhonePe;
 
-$status = PhonePe::refund()->getStatus('REFUND_123456');
+$status = PhonePe::standard()->refund()->getStatus('REFUND_123456');
 
 if ($status->isCompleted()) {
     echo "Refund completed successfully\n";
@@ -488,7 +490,7 @@ This package follows **SOLID principles** and enterprise design patterns:
 
 | Method | Description |
 |--------|-------------|
-| `setup(SubscriptionSetupRequest)` | Create new subscription |
+| `setup(SubscriptionSetupRequestInterface)` | Create new subscription (`SubscriptionSetupRequest` for standard, `CustomSubscriptionSetupRequest` for custom) |
 | `getOrderStatus(string)` | Check order status |
 | `getStatus(string)` | Check subscription status |
 | `cancel(string)` | Cancel active subscription |
@@ -498,6 +500,7 @@ This package follows **SOLID principles** and enterprise design patterns:
 | Method | Description |
 |--------|-------------|
 | `notify(RedemptionNotifyRequest)` | Notify upcoming charge (24h before) |
+| `getNotificationStatus(string)` | Check notification status |
 | `execute(RedemptionExecuteRequest)` | Execute recurring charge |
 | `getStatus(string)` | Check redemption status |
 

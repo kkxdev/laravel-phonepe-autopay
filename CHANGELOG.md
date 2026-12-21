@@ -2,7 +2,7 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-21
 
 ### Added
 - Separate access points for each PhonePe checkout flow: `PhonePe::standard()` (hosted checkout, `/checkout/v2/*`) and `PhonePe::custom()` (UPI intent, `/subscriptions/v2/*`), each exposing `auth()`, `subscription()`, `redemption()`, `refund()`

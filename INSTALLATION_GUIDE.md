@@ -47,7 +47,7 @@ composer update kkxdev/laravel-phonepe-autopay
 ### Installing from Packagist / GitHub (any Laravel 8-13 app)
 
 ```bash
-composer require kkxdev/laravel-phonepe-autopay:^1.1
+composer require kkxdev/laravel-phonepe-autopay:^1.2
 ```
 
 Package discovery registers the service provider and the `PhonePe` facade automatically; no manual registration is needed on any version.
@@ -166,7 +166,7 @@ class SubscriptionController extends Controller
                 'cancelRedirectUrl' => config('phonepe.urls.sandbox.redirect_failure'),
             ]);
 
-            $response = PhonePe::subscription()->setup($setupRequest);
+            $response = PhonePe::standard()->subscription()->setup($setupRequest);
 
             // Store orderId in database
             // ...
@@ -185,7 +185,7 @@ class SubscriptionController extends Controller
         $orderId = $request->query('orderId');
 
         try {
-            $status = PhonePe::subscription()->getOrderStatus($orderId);
+            $status = PhonePe::standard()->subscription()->getOrderStatus($orderId);
 
             if ($status->isCompleted()) {
                 // Update database
@@ -392,7 +392,7 @@ class ProcessRecurringPayments extends Command
             'redemptionRetryStrategy' => 'STANDARD',
         ]);
 
-        $response = PhonePe::redemption()->notify($request);
+        $response = PhonePe::standard()->redemption()->notify($request);
 
         // Update database
         $subscription->update([
@@ -411,7 +411,7 @@ class ProcessRecurringPayments extends Command
             'idempotencyKey' => 'EXEC_' . $subscription->id . '_' . time(),
         ]);
 
-        $response = PhonePe::redemption()->execute($request);
+        $response = PhonePe::standard()->redemption()->execute($request);
 
         // Update database based on response
         $subscription->update([
