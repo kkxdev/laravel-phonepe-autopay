@@ -2,6 +2,11 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [1.4.1] - 2026-12-21
+
+### Changed
+- README: tidied the version banner and added a separate upgrade warning for users coming from 1.1.x. No code changes.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added
