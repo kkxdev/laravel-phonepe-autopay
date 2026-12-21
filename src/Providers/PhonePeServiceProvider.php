@@ -203,23 +203,13 @@ class PhonePeServiceProvider extends ServiceProvider implements DeferrableProvid
                 $app->make(AuthApiInterface::class),
                 $app->make(SubscriptionApiInterface::class),
                 $app->make(RedemptionApiInterface::class),
-                $app->make(RefundApiInterface::class)
+                $app->make(RefundApiInterface::class),
+                fn (string $merchantId) => $this->buildFlow($app, CheckoutMode::STANDARD, $merchantId)
             );
         });
 
         $this->app->singleton('phonepe.flow.custom', function ($app) {
-            $endpoints = $app->make(EndpointBuilder::class)->withMode(CheckoutMode::CUSTOM);
-            $http = $app->make(HttpClientInterface::class);
-            $auth = $app->make(AuthApi::class);
-            $logger = $app->make(LoggerInterface::class);
-
-            return new CheckoutFlow(
-                CheckoutMode::CUSTOM,
-                $app->make(AuthApiInterface::class),
-                new SubscriptionApi($http, $endpoints, $auth, $logger),
-                new RedemptionApi($http, $endpoints, $auth, $logger),
-                new RefundApi($http, $endpoints, $auth, $logger)
-            );
+            return $this->buildFlow($app, CheckoutMode::CUSTOM, null);
         });
 
         // PhonePe Manager
@@ -235,6 +225,29 @@ class PhonePeServiceProvider extends ServiceProvider implements DeferrableProvid
 
         // Alias
         $this->app->alias(PhonePeManager::class, 'phonepe');
+    }
+
+    /**
+     * Build a checkout flow, optionally scoped to an end merchant (X-MERCHANT-ID override).
+     */
+    private function buildFlow($app, string $mode, ?string $merchantId): CheckoutFlow
+    {
+        $endpoints = $app->make(EndpointBuilder::class)->withMode($mode);
+        $http = $app->make(HttpClientInterface::class);
+        $auth = $app->make(AuthApi::class);
+        if ($merchantId !== null) {
+            $auth = $auth->withPartnerMerchantId($merchantId);
+        }
+        $logger = $app->make(LoggerInterface::class);
+
+        return new CheckoutFlow(
+            $mode,
+            $auth,
+            new SubscriptionApi($http, $endpoints, $auth, $logger),
+            new RedemptionApi($http, $endpoints, $auth, $logger),
+            new RefundApi($http, $endpoints, $auth, $logger),
+            fn (string $id) => $this->buildFlow($app, $mode, $id)
+        );
     }
 
     /**

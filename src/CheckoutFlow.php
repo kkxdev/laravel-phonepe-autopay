@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Kkxdev\PhonePe;
 
+use Closure;
+use InvalidArgumentException;
 use Kkxdev\PhonePe\Contracts\AuthApiInterface;
 use Kkxdev\PhonePe\Contracts\RedemptionApiInterface;
 use Kkxdev\PhonePe\Contracts\RefundApiInterface;
@@ -22,7 +24,8 @@ final class CheckoutFlow
         private AuthApiInterface $authApi,
         private SubscriptionApiInterface $subscriptionApi,
         private RedemptionApiInterface $redemptionApi,
-        private RefundApiInterface $refundApi
+        private RefundApiInterface $refundApi,
+        private ?Closure $merchantScope = null
     ) {}
 
     /**
@@ -31,6 +34,29 @@ final class CheckoutFlow
     public function mode(): string
     {
         return $this->mode;
+    }
+
+    /**
+     * Get a copy of this flow that sends the given end merchant's ID as
+     * X-MERCHANT-ID, overriding `phonepe.partner.merchant_id`.
+     *
+     * The original flow is unchanged, and the OAuth token is shared.
+     *
+     * @throws InvalidArgumentException When the merchant ID is empty
+     */
+    public function forMerchant(string $merchantId): self
+    {
+        $merchantId = trim($merchantId);
+
+        if ($merchantId === '') {
+            throw new InvalidArgumentException('Merchant ID must not be empty.');
+        }
+
+        if ($this->merchantScope === null) {
+            throw new \LogicException('This flow was constructed without merchant scoping support.');
+        }
+
+        return ($this->merchantScope)($merchantId);
     }
 
     public function auth(): AuthApiInterface

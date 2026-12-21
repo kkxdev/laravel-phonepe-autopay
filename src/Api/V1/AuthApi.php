@@ -102,6 +102,19 @@ final class AuthApi implements AuthApiInterface
     }
 
     /**
+     * Get a copy that sends a different X-MERCHANT-ID.
+     *
+     * Shares the OAuth token cache and credentials; only the header differs.
+     */
+    public function withPartnerMerchantId(?string $merchantId): self
+    {
+        $copy = clone $this;
+        $copy->partnerMerchantId = $merchantId;
+
+        return $copy;
+    }
+
+    /**
      * Get headers for authenticated API calls.
      *
      * Includes X-MERCHANT-ID when a partner merchant ID is configured.

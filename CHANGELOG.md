@@ -2,6 +2,11 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [1.4.0] - 2026-12-21
+
+### Added
+- `PhonePe::standard()->forMerchant($id)` / `PhonePe::custom()->forMerchant($id)`: per-request `X-MERCHANT-ID` override for partners serving multiple end merchants. Returns a scoped copy of the flow; the base flow and shared OAuth token are unaffected. `AuthApi::withPartnerMerchantId()` supports it.
+
 ## [1.3.0] - 2026-12-21
 
 ### Added

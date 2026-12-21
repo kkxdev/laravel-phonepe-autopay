@@ -140,6 +140,41 @@ class CheckoutFlowTest extends TestCase
         }
     }
 
+    public function test_for_merchant_overrides_header_without_mutating_base_flow(): void
+    {
+        config()->set('phonepe.partner.merchant_id', 'DEFAULT_MERCHANT');
+
+        $scoped = PhonePe::custom()->forMerchant('  MERCHANT_B ');
+        $scoped->subscription()->getStatus('SUB_1');
+        $this->assertSame('MERCHANT_B', $this->headers[count($this->headers) - 1]['X-MERCHANT-ID']);
+        $this->assertSame('custom', $scoped->mode());
+        $this->assertStringContainsString('/subscriptions/v2/', $this->lastUrl());
+
+        PhonePe::custom()->subscription()->getStatus('SUB_1');
+        $this->assertSame('DEFAULT_MERCHANT', $this->headers[count($this->headers) - 1]['X-MERCHANT-ID']);
+    }
+
+    public function test_for_merchant_works_without_default_and_can_be_rescoped(): void
+    {
+        $a = PhonePe::standard()->forMerchant('A');
+        $a->refund()->getStatus('REF_1');
+        $this->assertSame('A', $this->headers[count($this->headers) - 1]['X-MERCHANT-ID']);
+
+        $a->forMerchant('B')->redemption()->getNotificationStatus('ORD_1');
+        $this->assertSame('B', $this->headers[count($this->headers) - 1]['X-MERCHANT-ID']);
+        $this->assertStringContainsString('/checkout/v2/', $this->lastUrl());
+
+        PhonePe::standard()->subscription()->getStatus('SUB_1');
+        $this->assertArrayNotHasKey('X-MERCHANT-ID', $this->headers[count($this->headers) - 1]);
+    }
+
+    public function test_for_merchant_rejects_empty_id(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        PhonePe::standard()->forMerchant('   ');
+    }
+
     public function test_custom_validation(): void
     {
         $this->expectException(ValidationException::class);

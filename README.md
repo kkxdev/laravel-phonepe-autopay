@@ -3,11 +3,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![PHP Version](https://img.shields.io/badge/PHP-8.0%2B-blue.svg)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/Laravel-8.x%20|%209.x%20|%2010.x%20|%2011.x%20|%2012.x%20|%2013.x-red.svg)](https://laravel.com)
-[![Latest Version](https://img.shields.io/badge/version-1.3.0-green.svg)](https://github.com/kkxdev/laravel-phonepe-autopay/releases)
+[![Latest Version](https://img.shields.io/badge/version-1.4.0-green.svg)](https://github.com/kkxdev/laravel-phonepe-autopay/releases)
 
 Production-grade PhonePe Payment Gateway SDK for Laravel with full **AutoPay (Recurring Payments)** support. Built with enterprise resilience patterns, comprehensive error handling, and complete test coverage.
 
-> **Version 1.3.0** - Partner integration support (`X-MERCHANT-ID`). Also: Separate Standard and Custom Checkout access points (`PhonePe::standard()` / `PhonePe::custom()`). See [Standard vs Custom Checkout](#-standard-vs-custom-checkout) and the [CHANGELOG](CHANGELOG.md) for a URL change affecting the deprecated top-level methods.
+> **Version 1.4.0** - Per-request merchant override (`forMerchant()`). Also: partner `X-MERCHANT-ID` support (1.3.0), Separate Standard and Custom Checkout access points (`PhonePe::standard()` / `PhonePe::custom()`). See [Standard vs Custom Checkout](#-standard-vs-custom-checkout) and the [CHANGELOG](CHANGELOG.md) for a URL change affecting the deprecated top-level methods.
 
 ## ✨ Features
 
@@ -51,11 +51,11 @@ Composer selects the matching Illuminate components automatically; no per-versio
 - **Laravel 13**: requires PHP 8.3+. Install and usage are identical:
 
 ```bash
-composer require kkxdev/laravel-phonepe-autopay:^1.3
+composer require kkxdev/laravel-phonepe-autopay:^1.4
 php artisan vendor:publish --tag=phonepe-config
 ```
 
-The API (`PhonePe::standard()`, `PhonePe::custom()`) is the same on all Laravel versions. `^1.3` works on Laravel 8-13.
+The API (`PhonePe::standard()`, `PhonePe::custom()`) is the same on all Laravel versions. `^1.4` works on Laravel 8-13.
 
 Publish the configuration file:
 
@@ -85,8 +85,8 @@ PHONEPE_FAILURE_URL=https://yourdomain.com/payment/failure
 PHONEPE_WEBHOOK_USERNAME=your_webhook_username
 PHONEPE_WEBHOOK_PASSWORD=your_webhook_password
 
-# Partner integrations only: end merchant's MerchantID, sent as X-MERCHANT-ID
-# on every API call (not on the OAuth token call). Leave unset for direct merchants.
+# Partner integrations only: default end merchant's MerchantID, sent as X-MERCHANT-ID
+# on every API call (override per request with ->forMerchant($id)) (not on the OAuth token call). Leave unset for direct merchants.
 PHONEPE_PARTNER_MERCHANT_ID=
 
 # Optional: Resilience Settings
@@ -302,6 +302,15 @@ PhonePe::custom()->subscription()->setup(CustomSubscriptionSetupRequest::fromArr
 ```
 
 Both expose `auth()`, `subscription()`, `redemption()`, `refund()`. Auth and refund endpoints are identical; setup, order/subscription status, cancel, notify, redeem differ. Passing a standard request to the custom flow (or vice versa) throws `ValidationException`. `PhonePe::subscription()` etc. remain as deprecated aliases of `standard()`.
+
+### Partner integrations: per-request merchant
+
+Partners serving several end merchants can override `X-MERCHANT-ID` per call. `forMerchant()` returns a scoped copy of the flow; the original flow and the shared OAuth token are untouched:
+
+```php
+PhonePe::standard()->forMerchant($endMerchantId)->subscription()->getStatus('SUB_123');
+PhonePe::custom()->forMerchant($endMerchantId)->redemption()->execute($request);
+```
 
 ## 🔔 Webhook Handling
 
