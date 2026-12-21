@@ -211,6 +211,43 @@ class CheckoutFlowTest extends TestCase
         return ['standard' => ['standard'], 'custom' => ['custom']];
     }
 
+    public function test_redemption_status_dto_keeps_payment_details_and_flow(): void
+    {
+        $dto = \Kkxdev\PhonePe\DTO\Redemption\RedemptionStatusResponse::fromResponse([
+            'merchantId' => 'M1', 'merchantOrderId' => 'ORD_1', 'orderId' => 'OMO1', 'state' => 'COMPLETED',
+            'currency' => 'INR', 'amount' => 100, 'expireAt' => 1700000000000,
+            'metaInfo' => ['udf1' => 'a'],
+            'paymentFlow' => ['type' => 'SUBSCRIPTION_REDEMPTION', 'merchantSubscriptionId' => 'SUB_1', 'validUpto' => 5],
+            'paymentDetails' => [
+                ['transactionId' => 'TXN_OLD', 'state' => 'FAILED', 'timestamp' => 1000, 'errorCode' => 'X'],
+                ['transactionId' => 'TXN_NEW', 'state' => 'COMPLETED', 'timestamp' => 2000,
+                 'rail' => ['type' => 'UPI', 'utr' => 'U1']],
+            ],
+        ]);
+
+        $this->assertTrue($dto->isCompleted());
+        $this->assertSame('TXN_NEW', $dto->transactionId);
+        $this->assertCount(2, $dto->paymentDetails);
+        $this->assertSame('U1', $dto->paymentDetails[1]['rail']['utr']);
+        $this->assertSame('SUB_1', $dto->paymentFlow['merchantSubscriptionId']);
+        $this->assertSame('INR', $dto->currency);
+        $this->assertSame(1700000000000, $dto->expireAt);
+        $this->assertSame(['udf1' => 'a'], $dto->metaInfo);
+        $this->assertArrayHasKey('paymentDetails', $dto->toArray());
+        $this->assertArrayHasKey('paymentFlow', $dto->toArray());
+    }
+
+    public function test_order_status_dto_keeps_payment_flow(): void
+    {
+        $dto = \Kkxdev\PhonePe\DTO\Subscription\OrderStatusResponse::fromResponse([
+            'orderId' => 'OMO1', 'merchantOrderId' => 'ORD_1', 'state' => 'COMPLETED', 'amount' => 100,
+            'currency' => 'INR', 'paymentFlow' => ['subscriptionId' => 'OMS1'],
+        ]);
+
+        $this->assertSame('OMS1', $dto->paymentFlow['subscriptionId']);
+        $this->assertSame('INR', $dto->currency);
+    }
+
     public function test_custom_validation(): void
     {
         $this->expectException(ValidationException::class);

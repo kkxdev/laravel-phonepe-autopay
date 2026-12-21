@@ -23,7 +23,11 @@ final class OrderStatusResponse
         /** Failure reason — only present when state is FAILED */
         public ?string $errorCode = null,
         /** Detailed failure reason — only present when state is FAILED */
-        public ?string $detailedErrorCode = null
+        public ?string $detailedErrorCode = null,
+        /** type, merchantSubscriptionId, authWorkflowType, amountType, maxAmount, frequency, subscriptionId, ... */
+        public ?array $paymentFlow = null,
+        public ?string $currency = null,
+        public ?string $merchantId = null
     ) {}
 
     public static function fromResponse(array $data): self
@@ -38,7 +42,10 @@ final class OrderStatusResponse
             expireAt: isset($data['expireAt']) ? (int) $data['expireAt'] : null,
             timestamp: isset($data['timestamp']) ? (int) $data['timestamp'] : null,
             errorCode: $data['errorCode'] ?? null,
-            detailedErrorCode: $data['detailedErrorCode'] ?? null
+            detailedErrorCode: $data['detailedErrorCode'] ?? null,
+            paymentFlow: $data['paymentFlow'] ?? null,
+            currency: $data['currency'] ?? null,
+            merchantId: $data['merchantId'] ?? null
         );
     }
 
@@ -55,6 +62,9 @@ final class OrderStatusResponse
             'timestamp' => $this->timestamp,
             'errorCode' => $this->errorCode,
             'detailedErrorCode' => $this->detailedErrorCode,
+            'paymentFlow' => $this->paymentFlow,
+            'currency' => $this->currency,
+            'merchantId' => $this->merchantId,
         ], fn($v) => $v !== null);
     }
 

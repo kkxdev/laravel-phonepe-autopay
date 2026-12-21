@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [1.4.3] - 2026-12-21
+
+### Fixed
+- `RedemptionStatusResponse` no longer drops `paymentDetails`, `paymentFlow`, `currency`, `metaInfo`, `expireAt`, `detailedErrorCode` and `merchantId`. `transactionId` now falls back to the most recent `paymentDetails[*].transactionId` (the API does not return it at top level). Added `isPending()`.
+- `OrderStatusResponse` now keeps `paymentFlow`, `currency` and `merchantId` (it previously kept `paymentDetails` but dropped these).
+- All new constructor parameters are optional and appended, so existing callers are unaffected.
+
 ## [1.4.2] - 2026-12-21
 
 ### Fixed
