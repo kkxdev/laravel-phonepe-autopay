@@ -3,11 +3,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![PHP Version](https://img.shields.io/badge/PHP-8.0%2B-blue.svg)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/Laravel-8.x%20|%209.x%20|%2010.x%20|%2011.x%20|%2012.x%20|%2013.x-red.svg)](https://laravel.com)
-[![Latest Version](https://img.shields.io/badge/version-1.4.3-green.svg)](https://github.com/kkxdev/laravel-phonepe-autopay/releases)
+[![Latest Version](https://img.shields.io/badge/version-1.4.4-green.svg)](https://github.com/kkxdev/laravel-phonepe-autopay/releases)
 
 Production-grade PhonePe Payment Gateway SDK for Laravel with full **AutoPay (Recurring Payments)** support. Built with enterprise resilience patterns, comprehensive error handling, and complete test coverage.
 
-> **Version 1.4.3** adds explicit **Standard** and **Custom** checkout flows (`PhonePe::standard()` / `PhonePe::custom()`), partner support via `X-MERCHANT-ID`, and per-request merchant override (`forMerchant()`). See [Standard vs Custom Checkout](#-standard-vs-custom-checkout) and the [CHANGELOG](CHANGELOG.md).
+> **Version 1.4.4** adds explicit **Standard** and **Custom** checkout flows (`PhonePe::standard()` / `PhonePe::custom()`), partner support via `X-MERCHANT-ID`, and per-request merchant override (`forMerchant()`). See [Standard vs Custom Checkout](#-standard-vs-custom-checkout) and the [CHANGELOG](CHANGELOG.md).
 >
 > ⚠️ **Upgrading from 1.1.x:** the deprecated top-level `PhonePe::subscription()` / `redemption()` / `refund()` now alias the standard flow, so status, cancel, notify and redeem calls use `/checkout/v2/*` instead of `/subscriptions/v2/*`. Use `PhonePe::custom()` to keep the old paths.
 
@@ -333,7 +333,15 @@ public function handleWebhook(Request $request)
         $event = PhonePe::verifyWebhook($authHeader, $payload);
 
         // Handle different event types
-        if ($event->isSubscriptionPaused()) {
+        if ($event->isSubscriptionSetupCompleted()) {
+            // Setup finished: matches checkout.order.completed (standard)
+            // and subscription.setup.order.completed (custom)
+            $subscriptionId = $event->getMerchantSubscriptionId();
+
+        } elseif ($event->isSubscriptionSetupFailed()) {
+            // checkout.order.failed / subscription.setup.order.failed
+
+        } elseif ($event->isSubscriptionPaused()) {
             $subscriptionId = $event->getMerchantSubscriptionId();
             // Handle pause event
 

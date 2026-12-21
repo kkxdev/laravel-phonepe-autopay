@@ -2,6 +2,14 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [1.4.4] - 2026-12-21
+
+### Fixed
+- `WebhookEvent::isSubscriptionSetupCompleted()` / `isSubscriptionSetupFailed()` now also match the Standard Checkout events `checkout.order.completed` / `checkout.order.failed`. Previously they only matched the Custom Checkout names (`subscription.setup.order.*`), so standard-checkout setup webhooks were silently missed.
+
+### Added
+- `WebhookEvent::isCheckoutOrderCompleted()` / `isCheckoutOrderFailed()` for matching the standard events specifically.
+
 ## [1.4.3] - 2026-12-21
 
 ### Fixed

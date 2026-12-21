@@ -46,17 +46,43 @@ final class WebhookEvent
     }
 
     // -------------------------------------------------------------------------
-    // Setup events
+    // Setup events (Standard: checkout.order.*, Custom: subscription.setup.order.*)
     // -------------------------------------------------------------------------
 
+    /**
+     * Setup order completed, in either checkout flow.
+     *
+     * Matches `checkout.order.completed` (Standard Checkout) and
+     * `subscription.setup.order.completed` (Custom Checkout).
+     */
     public function isSubscriptionSetupCompleted(): bool
     {
-        return $this->type === WebhookEventType::SUBSCRIPTION_SETUP_ORDER_COMPLETED;
+        return $this->type === WebhookEventType::SUBSCRIPTION_SETUP_ORDER_COMPLETED
+            || $this->type === WebhookEventType::CHECKOUT_ORDER_COMPLETED;
     }
 
+    /**
+     * Setup order failed, in either checkout flow.
+     *
+     * Matches `checkout.order.failed` (Standard Checkout) and
+     * `subscription.setup.order.failed` (Custom Checkout).
+     */
     public function isSubscriptionSetupFailed(): bool
     {
-        return $this->type === WebhookEventType::SUBSCRIPTION_SETUP_ORDER_FAILED;
+        return $this->type === WebhookEventType::SUBSCRIPTION_SETUP_ORDER_FAILED
+            || $this->type === WebhookEventType::CHECKOUT_ORDER_FAILED;
+    }
+
+    /** Standard Checkout only: `checkout.order.completed` */
+    public function isCheckoutOrderCompleted(): bool
+    {
+        return $this->type === WebhookEventType::CHECKOUT_ORDER_COMPLETED;
+    }
+
+    /** Standard Checkout only: `checkout.order.failed` */
+    public function isCheckoutOrderFailed(): bool
+    {
+        return $this->type === WebhookEventType::CHECKOUT_ORDER_FAILED;
     }
 
     // -------------------------------------------------------------------------
