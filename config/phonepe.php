@@ -30,6 +30,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Partner Integration
+    |--------------------------------------------------------------------------
+    |
+    | Partner integrations must send the end merchant's MerchantID in the
+    | X-MERCHANT-ID header on every API call (not on the OAuth token call).
+    | Leave null for direct merchant integrations.
+    |
+    */
+    'partner' => [
+        'merchant_id' => env('PHONEPE_PARTNER_MERCHANT_ID'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Environment URLs
     |--------------------------------------------------------------------------
     |

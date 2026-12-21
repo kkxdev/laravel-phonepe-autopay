@@ -142,15 +142,20 @@ class PhonePeServiceProvider extends ServiceProvider implements DeferrableProvid
             return AuthTokenRequest::fromArray(config('phonepe.credentials', []));
         });
 
-        // Auth API
-        $this->app->singleton(AuthApiInterface::class, function ($app) {
+        // Auth API (single shared instance; also resolvable by concrete class)
+        $this->app->singleton(AuthApi::class, function ($app) {
             return new AuthApi(
                 httpClient: $app->make(HttpClientInterface::class),
                 endpointBuilder: $app->make(EndpointBuilder::class),
                 tokenCache: $app->make(TokenCache::class),
                 credentials: $app->make(AuthTokenRequest::class),
-                logger: $app->make(LoggerInterface::class)
+                logger: $app->make(LoggerInterface::class),
+                partnerMerchantId: config('phonepe.partner.merchant_id')
             );
+        });
+
+        $this->app->singleton(AuthApiInterface::class, function ($app) {
+            return $app->make(AuthApi::class);
         });
 
         // Subscription API
@@ -261,6 +266,7 @@ class PhonePeServiceProvider extends ServiceProvider implements DeferrableProvid
             RetryPolicyInterface::class,
             CircuitBreakerInterface::class,
             AuthTokenRequest::class,
+            AuthApi::class,
             AuthApiInterface::class,
             SubscriptionApiInterface::class,
             RedemptionApiInterface::class,

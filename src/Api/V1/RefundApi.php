@@ -81,9 +81,6 @@ final class RefundApi implements RefundApiInterface
      */
     private function getAuthHeaders(): array
     {
-        return [
-            'Content-Type' => 'application/json',
-            'Authorization' => $this->authApi->getAuthorizationHeader(),
-        ];
+        return $this->authApi->getRequestHeaders();
     }
 }

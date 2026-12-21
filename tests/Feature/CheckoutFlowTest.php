@@ -19,6 +19,9 @@ class CheckoutFlowTest extends TestCase
     /** @var array<int, array{string, string, array}> */
     private array $calls = [];
 
+    /** @var array<int, array> */
+    private array $headers = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -29,6 +32,7 @@ class CheckoutFlowTest extends TestCase
                 return ['access_token' => 't', 'token_type' => 'O-Bearer', 'expires_at' => time() + 3600];
             }
             $this->calls[] = [$method, $url, $body ?? []];
+            $this->headers[] = $headers;
 
             return [
                 'orderId' => 'OMO1', 'state' => 'PENDING', 'merchantOrderId' => 'ORD_1',
@@ -112,6 +116,28 @@ class CheckoutFlowTest extends TestCase
 
         $this->expectException(ValidationException::class);
         SubscriptionSetupRequest::fromArray($data + ['maxAmount' => 1500001]);
+    }
+
+    public function test_x_merchant_id_header_not_sent_by_default(): void
+    {
+        PhonePe::custom()->subscription()->getStatus('SUB_1');
+
+        $this->assertArrayNotHasKey('X-MERCHANT-ID', $this->headers[count($this->headers) - 1]);
+    }
+
+    public function test_x_merchant_id_header_sent_for_partner_on_both_flows(): void
+    {
+        config()->set('phonepe.partner.merchant_id', 'END_MERCHANT_1');
+
+        PhonePe::standard()->subscription()->getStatus('SUB_1');
+        PhonePe::custom()->redemption()->getNotificationStatus('ORD_1');
+        PhonePe::standard()->refund()->getStatus('REF_1');
+
+        $this->assertCount(3, $this->headers);
+        foreach ($this->headers as $h) {
+            $this->assertSame('END_MERCHANT_1', $h['X-MERCHANT-ID']);
+            $this->assertStringStartsWith('O-Bearer ', $h['Authorization']);
+        }
     }
 
     public function test_custom_validation(): void

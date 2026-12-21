@@ -47,7 +47,7 @@ composer update kkxdev/laravel-phonepe-autopay
 ### Installing from Packagist / GitHub (any Laravel 8-13 app)
 
 ```bash
-composer require kkxdev/laravel-phonepe-autopay:^1.2
+composer require kkxdev/laravel-phonepe-autopay:^1.3
 ```
 
 Package discovery registers the service provider and the `PhonePe` facade automatically; no manual registration is needed on any version.

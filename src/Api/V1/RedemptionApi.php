@@ -129,9 +129,6 @@ final class RedemptionApi implements RedemptionApiInterface
      */
     private function getAuthHeaders(): array
     {
-        return [
-            'Content-Type' => 'application/json',
-            'Authorization' => $this->authApi->getAuthorizationHeader(),
-        ];
+        return $this->authApi->getRequestHeaders();
     }
 }

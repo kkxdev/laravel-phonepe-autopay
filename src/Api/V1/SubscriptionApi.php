@@ -133,9 +133,6 @@ final class SubscriptionApi implements SubscriptionApiInterface
      */
     private function getAuthHeaders(): array
     {
-        return [
-            'Content-Type' => 'application/json',
-            'Authorization' => $this->authApi->getAuthorizationHeader(),
-        ];
+        return $this->authApi->getRequestHeaders();
     }
 }

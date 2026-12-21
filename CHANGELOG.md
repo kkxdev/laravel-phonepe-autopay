@@ -2,6 +2,14 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [1.3.0] - 2026-12-21
+
+### Added
+- Partner integration support: set `PHONEPE_PARTNER_MERCHANT_ID` (`phonepe.partner.merchant_id`) to send the `X-MERCHANT-ID` header on all subscription, redemption and refund calls in both checkout flows. Not sent on the OAuth token call or when unset.
+
+### Changed
+- `AuthApi` is now registered as a shared singleton by concrete class and exposes `getRequestHeaders()`; the API classes use it for their headers.
+
 ## [1.2.1] - 2026-12-21
 
 ### Fixed

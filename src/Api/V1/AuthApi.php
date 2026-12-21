@@ -24,7 +24,8 @@ final class AuthApi implements AuthApiInterface
         private EndpointBuilder $endpointBuilder,
         private TokenCache $tokenCache,
         private AuthTokenRequest $credentials,
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
+        private ?string $partnerMerchantId = null
     ) {
         $this->logger = $logger ?? new NullLogger();
     }
@@ -98,6 +99,28 @@ final class AuthApi implements AuthApiInterface
     {
         $this->logger->info('Clearing cached OAuth token');
         $this->tokenCache->clear();
+    }
+
+    /**
+     * Get headers for authenticated API calls.
+     *
+     * Includes X-MERCHANT-ID when a partner merchant ID is configured.
+     *
+     * @return array<string, string>
+     */
+    public function getRequestHeaders(): array
+    {
+        $headers = [
+            'Content-Type' => 'application/json',
+            'Authorization' => $this->getAuthorizationHeader(),
+        ];
+
+        $merchantId = $this->partnerMerchantId !== null ? trim($this->partnerMerchantId) : '';
+        if ($merchantId !== '') {
+            $headers['X-MERCHANT-ID'] = $merchantId;
+        }
+
+        return $headers;
     }
 
     /**
