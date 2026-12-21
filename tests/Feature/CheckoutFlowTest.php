@@ -98,6 +98,22 @@ class CheckoutFlowTest extends TestCase
         PhonePe::standard()->subscription()->setup($this->customSetup());
     }
 
+    public function test_standard_max_amount_is_capped_at_15000_rupees(): void
+    {
+        $data = [
+            'merchantOrderId' => 'ORD_1', 'amount' => 100, 'merchantSubscriptionId' => 'SUB_1',
+            'subscriptionType' => 'RECURRING', 'authWorkflowType' => 'TRANSACTION', 'amountType' => 'VARIABLE',
+            'frequency' => 'MONTHLY', 'productType' => 'UPI_MANDATE',
+            'redirectUrl' => 'https://x.test/ok', 'cancelRedirectUrl' => 'https://x.test/no', 'message' => null,
+        ];
+
+        $ok = SubscriptionSetupRequest::fromArray($data + ['maxAmount' => 1500000]);
+        $this->assertSame(1500000, $ok->maxAmount);
+
+        $this->expectException(ValidationException::class);
+        SubscriptionSetupRequest::fromArray($data + ['maxAmount' => 1500001]);
+    }
+
     public function test_custom_validation(): void
     {
         $this->expectException(ValidationException::class);

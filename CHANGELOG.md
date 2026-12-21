@@ -2,6 +2,11 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [1.2.1] - 2026-12-21
+
+### Fixed
+- Standard setup `maxAmount` validation now enforces PhonePe's documented limit of 1,500,000 paise (₹15,000). It previously compared against 150,000,000 paise, so over-limit requests passed local validation and were only rejected by PhonePe. Requests above the limit now throw `ValidationException`.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

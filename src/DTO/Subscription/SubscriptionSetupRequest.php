@@ -14,6 +14,9 @@ use Kkxdev\PhonePe\Exceptions\ValidationException;
  */
 final class SubscriptionSetupRequest implements SubscriptionSetupRequestInterface
 {
+    /** Maximum debit per redemption allowed by Standard Checkout: ₹15,000 */
+    public const MAX_AMOUNT_PAISE = 1500000;
+
     public function __construct(
         public string $merchantOrderId,
         public int $amount,
@@ -120,8 +123,8 @@ final class SubscriptionSetupRequest implements SubscriptionSetupRequestInterfac
             $errors['merchantSubscriptionId'] = ['Merchant subscription ID is required'];
         }
 
-        if ($this->maxAmount > 150000000) {
-            $errors['maxAmount'] = ['Max amount cannot exceed 1,500,000 paisa (15,00,000 rupees)'];
+        if ($this->maxAmount > self::MAX_AMOUNT_PAISE) {
+            $errors['maxAmount'] = ['Max amount cannot exceed 1,500,000 paise (15,000 rupees)'];
         }
 
         $validFrequencies = ['DAILY', 'WEEKLY', 'FORTNIGHTLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'HALFYEARLY', 'YEARLY', 'ON_DEMAND'];
