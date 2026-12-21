@@ -7,7 +7,9 @@
 
 Production-grade PhonePe Payment Gateway SDK for Laravel with full **AutoPay (Recurring Payments)** support. Built with enterprise resilience patterns, comprehensive error handling, and complete test coverage.
 
-> **Version 1.4.0** - Per-request merchant override (`forMerchant()`). Also: partner `X-MERCHANT-ID` support (1.3.0), Separate Standard and Custom Checkout access points (`PhonePe::standard()` / `PhonePe::custom()`). See [Standard vs Custom Checkout](#-standard-vs-custom-checkout) and the [CHANGELOG](CHANGELOG.md) for a URL change affecting the deprecated top-level methods.
+> **Version 1.4.0** adds explicit **Standard** and **Custom** checkout flows (`PhonePe::standard()` / `PhonePe::custom()`), partner support via `X-MERCHANT-ID`, and per-request merchant override (`forMerchant()`). See [Standard vs Custom Checkout](#-standard-vs-custom-checkout) and the [CHANGELOG](CHANGELOG.md).
+>
+> ⚠️ **Upgrading from 1.1.x:** the deprecated top-level `PhonePe::subscription()` / `redemption()` / `refund()` now alias the standard flow, so status, cancel, notify and redeem calls use `/checkout/v2/*` instead of `/subscriptions/v2/*`. Use `PhonePe::custom()` to keep the old paths.
 
 ## ✨ Features
 
