@@ -408,7 +408,6 @@ class ProcessRecurringPayments extends Command
     {
         $request = RedemptionExecuteRequest::fromArray([
             'merchantOrderId' => $subscription->phonepe_order_id,
-            'idempotencyKey' => 'EXEC_' . $subscription->id . '_' . time(),
         ]);
 
         $response = PhonePe::standard()->redemption()->execute($request);

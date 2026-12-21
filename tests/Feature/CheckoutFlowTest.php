@@ -175,6 +175,42 @@ class CheckoutFlowTest extends TestCase
         PhonePe::standard()->forMerchant('   ');
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('flowProvider')]
+    public function test_execute_sends_only_merchant_order_id(string $flow): void
+    {
+        PhonePe::$flow()->redemption()->execute(
+            \Kkxdev\PhonePe\DTO\Redemption\RedemptionExecuteRequest::fromArray(['merchantOrderId' => 'ORD_1'])
+        );
+
+        $this->assertSame(['merchantOrderId' => 'ORD_1'], $this->lastBody());
+        $this->assertArrayNotHasKey('X-Idempotency-Key', $this->headers[count($this->headers) - 1]);
+    }
+
+    public function test_deprecated_idempotency_key_is_ignored_and_triggers_deprecation(): void
+    {
+        $deprecations = [];
+        set_error_handler(function (int $no, string $msg) use (&$deprecations) {
+            $deprecations[] = $msg;
+            return true;
+        }, E_USER_DEPRECATED);
+
+        try {
+            $req = new \Kkxdev\PhonePe\DTO\Redemption\RedemptionExecuteRequest('ORD_1', 'KEY_1');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertCount(1, $deprecations);
+        PhonePe::standard()->redemption()->execute($req);
+        $this->assertSame(['merchantOrderId' => 'ORD_1'], $this->lastBody());
+        $this->assertArrayNotHasKey('X-Idempotency-Key', $this->headers[count($this->headers) - 1]);
+    }
+
+    public static function flowProvider(): array
+    {
+        return ['standard' => ['standard'], 'custom' => ['custom']];
+    }
+
     public function test_custom_validation(): void
     {
         $this->expectException(ValidationException::class);

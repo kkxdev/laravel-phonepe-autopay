@@ -2,6 +2,11 @@
 
 All notable changes to `laravel-phonepe-autopay` will be documented in this file.
 
+## [1.4.2] - 2026-12-21
+
+### Fixed
+- Execute Redemption no longer sends an undocumented `idempotencyKey` (request body) or `X-Idempotency-Key` header. PhonePe's docs for both checkout flows specify only `merchantOrderId` (the same value used in Notify). `RedemptionExecuteRequest`'s `$idempotencyKey` constructor argument is deprecated, ignored, and triggers `E_USER_DEPRECATED`. Note that `fromArray()` never read the key, so README/guide examples using it had no effect.
+
 ## [1.4.1] - 2026-12-21
 
 ### Changed

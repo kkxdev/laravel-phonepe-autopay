@@ -213,17 +213,9 @@ src/Support/WebhookVerifier::verify($authHeader, $payload)
 src/Support/WebhookVerifier::computeSignature($username, $password)
 ```
 
-### ✅ Idempotency
-- Idempotency key support for redemption execute
-- Prevents duplicate charges
-
-**Implementation:**
-```php
-RedemptionExecuteRequest::fromArray([
-    'merchantOrderId' => 'ORDER_123',
-    'idempotencyKey' => 'UNIQUE_KEY',
-])
-```
+### ✅ Duplicate-debit safety
+- PhonePe documents no idempotency key for Execute Redemption (body is `merchantOrderId` only)
+- Reuse the Notify `merchantOrderId`; check redemption status before retrying
 
 ## 🛡️ Resilience Implementation
 
@@ -435,7 +427,6 @@ use Kkxdev\PhonePe\DTO\Redemption\RedemptionExecuteRequest;
 
 $request = RedemptionExecuteRequest::fromArray([
     'merchantOrderId' => 'REDEMPTION_123',
-    'idempotencyKey' => 'UNIQUE_KEY',
 ]);
 
 $response = PhonePe::redemption()->execute($request);
@@ -513,7 +504,6 @@ PHONEPE_DEBUG=false
 - [x] Automatic token refresh
 - [x] Webhook signature verification
 - [x] Payload hash verification (for requests)
-- [x] Idempotency key support
 - [x] Configurable signing salt/key
 
 ### Resilience

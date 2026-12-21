@@ -64,19 +64,12 @@ final class RedemptionApi implements RedemptionApiInterface
 
         $this->logger->info('Executing redemption', [
             'merchant_order_id' => $request->merchantOrderId,
-            'idempotency_key' => $request->idempotencyKey,
         ]);
-
-        $headers = $this->getAuthHeaders();
-
-        if ($request->idempotencyKey !== null) {
-            $headers['X-Idempotency-Key'] = $request->idempotencyKey;
-        }
 
         $response = $this->httpClient->send(
             'POST',
             $url,
-            $headers,
+            $this->getAuthHeaders(),
             $request->toArray()
         );
 
